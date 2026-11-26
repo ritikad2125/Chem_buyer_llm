@@ -1,8 +1,11 @@
 import os
+import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 from ddgs import DDGS
+from pydantic import BaseModel
 from google import genai
+from google.genai import types
 
 load_dotenv()
 
@@ -18,13 +21,43 @@ MODELS_TO_TRY = [
     "gemini-4-argon",
 ]
 
-col1, col2, col3 = st.columns(3)
+class SupplierOption(BaseModel):
+    supplier: str
+    product_name: str
+    grade: str
+    pack_quantity: float
+    pack_unit: str
+    price: float | None
+    currency: str
+    buy_url: str
+
+class ComparisonReport(BaseModel):
+    cas_number: str
+    options: list[SupplierOption]
+    recommendation: str
+    compliance_note: str
+
+def normalize_unit_price(price: float | None, qty: float, unit: str) -> float | None:
+    if price is None or qty <= 0:
+        return None
+    u = unit.strip().lower()
+    if u in ("ml", "milliliter", "milliliters"):
+        return round(price / (qty / 1000.0), 2)
+    if u in ("g", "gm", "gram", "grams"):
+        return round(price / (qty / 1000.0), 2)
+    if u in ("l", "liter", "liters", "kg", "kilogram", "kilograms"):
+        return round(price / qty, 2)
+    return None
+
+col1, col2, col3, col4 = st.columns(4)
 with col1:
     chemical = st.text_input("Chemical Name", placeholder="e.g., Acetone, Sulfuric Acid")
 with col2:
     grade = st.selectbox("Grade", ["Any", "Lab / Analytical (AR)", "Industrial / Technical", "HPLC / Pharma"])
 with col3:
     region = st.selectbox("Market / Currency", ["India (INR)", "Global (USD)"])
+with col4:
+    language = st.selectbox("Summary Language", ["English", "Hinglish"])
 
 pack_size = st.text_input("Preferred Quantity / Pack Size (optional)", placeholder="e.g., 500 mL, 2.5 L, 25 kg")
 
@@ -47,34 +80,65 @@ if st.button("Find Buying Options & Compare Prices") and chemical:
         for r in search_results
     )
 
-    prompt = f"""You are a chemical procurement assistant. Based ONLY on the live web search results below, organize buying options for:
+    prompt = f"""Extract chemical buying options ONLY from the web search results below.
 - Chemical: {chemical}
-- Grade: {grade}
-- Quantity/Pack Size: {pack_size or 'Standard packs'}
+- Target Grade: {grade}
 - Target Market: {region}
+- Write 'recommendation' and 'compliance_note' in {language}.
+- For pack_unit use only one of: mL, L, g, kg.
+- If a price is not visible in the snippet, set price to null.
 
 Web Search Results:
-{results_text}
-
-Return your answer in this exact structure:
-1. **Price Comparison Table**: Markdown table with columns: | Supplier / Website | Product & Grade | Pack Size | Price | Buy Link |
-   (Put clickable Markdown links `[Visit](URL)` in the Buy Link column. If a price is not shown in the snippet, write `Check site`.)
-2. **Best Value vs. Trusted Suppliers**: Briefly compare the options found.
-3. **Buying & Compliance Check**: Note if business/lab ID or hazmat shipping typically applies."""
+{results_text}"""
 
     client = genai.Client(api_key=api_key)
-    with st.spinner("Building price comparison..."):
+    config = types.GenerateContentConfig(
+        response_mime_type="application/json",
+        response_schema=ComparisonReport,
+    )
+
+    with st.spinner("Extracting prices and normalizing units..."):
         errors = []
         for m in MODELS_TO_TRY:
             try:
-                response = client.models.generate_content(model=m, contents=prompt)
-                st.success(f"Comparison built using {m}")
-                st.markdown(response.text)
+                response = client.models.generate_content(model=m, contents=prompt, config=config)
+                report = ComparisonReport.model_validate_json(response.text)
+
+                st.success(f"CAS: {report.cas_number} | Built using {m}")
+
+                rows = []
+                for opt in report.options:
+                    unit_price = normalize_unit_price(opt.price, opt.pack_quantity, opt.pack_unit)
+                    rows.append({
+                        "Supplier": opt.supplier,
+                        "Product": opt.product_name,
+                        "Grade": opt.grade,
+                        "Pack": f"{opt.pack_quantity} {opt.pack_unit}",
+                        "Price": f"{opt.currency} {opt.price}" if opt.price else "Check site",
+                        "Per L / kg": unit_price,
+                        "Buy Link": opt.buy_url,
+                    })
+
+                df = pd.DataFrame(rows)
+                st.dataframe(
+                    df,
+                    use_container_width=True,
+                    column_config={"Buy Link": st.column_config.LinkColumn("Buy Link")},
+                )
+                st.download_button(
+                    "Download Comparison (CSV)",
+                    df.to_csv(index=False).encode("utf-8"),
+                    file_name=f"{chemical.lower().replace(' ', '_')}_prices.csv",
+                    mime="text/csv",
+                )
+                st.subheader("Recommendation")
+                st.write(report.recommendation)
+                st.info(f"**Compliance & Shipping:** {report.compliance_note}")
                 break
             except Exception as e:
                 errors.append(f"{m}: {e}")
                 continue
         else:
-            st.error("All models failed. Here is why:")
+            st.error("All models failed:")
             for err in errors:
                 st.code(err)
