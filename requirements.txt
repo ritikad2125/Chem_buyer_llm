@@ -2,3 +2,7 @@ google-genai
 streamlit
 python-dotenv
 ddgs
+requests
+pillow
+pandas
+pydantic
