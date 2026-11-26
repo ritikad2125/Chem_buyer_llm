@@ -1,0 +1,2 @@
+# Chemical Supplier & Price Comparison AI
+A Streamlit web app that searches live chemical suppliers via DuckDuckGo (`ddgs`) and uses the Gemini API to build a structured price comparison table with clickable buying links.
