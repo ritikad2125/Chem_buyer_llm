@@ -6,3 +6,6 @@ requests
 pillow
 pandas
 pydantic
+openpyxl
+fastapi
+uvicorn
