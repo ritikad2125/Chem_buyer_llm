@@ -1,44 +1,36 @@
 {
-  "accuracy_pct": 80.0,
-  "avg_latency_s": 6.64,
+  "accuracy_pct": 0.0,
+  "avg_latency_s": 0.0,
   "cases": [
     {
       "chemical": "Acetone",
-      "pass": true,
-      "expected_cas": "67-64-1",
-      "got_cas": "67-64-1",
-      "options_count": 4,
-      "latency_s": 9.04
+      "pass": false,
+      "latency_s": 0.01,
+      "error": "HTTPConnectionPool(host='127.0.0.1', port=8000): Max retries exceeded with url: /compare (Caused by NewConnectionError(\"HTTPConnection(host='127.0.0.1', port=8000): Failed to establish a new connection: [Errno 61] Connection refused\"))"
     },
     {
       "chemical": "Sulfuric Acid",
-      "pass": true,
-      "expected_cas": "7664-93-9",
-      "got_cas": "7664-93-9",
-      "options_count": 3,
-      "latency_s": 6.29
+      "pass": false,
+      "latency_s": 0.0,
+      "error": "HTTPConnectionPool(host='127.0.0.1', port=8000): Max retries exceeded with url: /compare (Caused by NewConnectionError(\"HTTPConnection(host='127.0.0.1', port=8000): Failed to establish a new connection: [Errno 61] Connection refused\"))"
     },
     {
       "chemical": "Aspirin",
-      "pass": true,
-      "expected_cas": "50-78-2",
-      "got_cas": "50-78-2",
-      "options_count": 2,
-      "latency_s": 6.35
+      "pass": false,
+      "latency_s": 0.0,
+      "error": "HTTPConnectionPool(host='127.0.0.1', port=8000): Max retries exceeded with url: /compare (Caused by NewConnectionError(\"HTTPConnection(host='127.0.0.1', port=8000): Failed to establish a new connection: [Errno 61] Connection refused\"))"
     },
     {
       "chemical": "Methanol",
-      "pass": true,
-      "expected_cas": "67-56-1",
-      "got_cas": "67-56-1",
-      "options_count": 3,
-      "latency_s": 6.91
+      "pass": false,
+      "latency_s": 0.0,
+      "error": "HTTPConnectionPool(host='127.0.0.1', port=8000): Max retries exceeded with url: /compare (Caused by NewConnectionError(\"HTTPConnection(host='127.0.0.1', port=8000): Failed to establish a new connection: [Errno 61] Connection refused\"))"
     },
     {
       "chemical": "Benzaldehyde",
       "pass": false,
-      "latency_s": 4.62,
-      "error": "Internal Server Error"
+      "latency_s": 0.0,
+      "error": "HTTPConnectionPool(host='127.0.0.1', port=8000): Max retries exceeded with url: /compare (Caused by NewConnectionError(\"HTTPConnection(host='127.0.0.1', port=8000): Failed to establish a new connection: [Errno 61] Connection refused\"))"
     }
   ]
 }
